@@ -34,7 +34,7 @@ def check_dependencies():
         'pyodbc',
         'pandas',
         'numpy',
-        'scikit-learn',
+        'sklearn',
         'joblib',
         'pydantic'
     ]
@@ -95,9 +95,10 @@ def main():
         print("Make sure SQL Server is running and the connection details in connect_db.py are correct.")
         sys.exit(1)
     
-    # Server configuration
+# Server configuration
     host = os.getenv("API_HOST", "0.0.0.0")
-    port = int(os.getenv("API_PORT", 8000))
+    # 重点：修改这里为 8001
+    port = int(os.getenv("API_PORT", 8001)) 
     reload = os.getenv("ENVIRONMENT", "development") == "development"
     
     print(f"\nServer Configuration:")

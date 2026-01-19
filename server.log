@@ -1,0 +1,22 @@
+2026-01-19 10:56:00,680 - __main__ - INFO - Starting server initialization...
+2026-01-19 10:59:10,348 - __main__ - INFO - Starting server initialization...
+2026-01-19 11:00:32,264 - __main__ - INFO - Starting server initialization...
+2026-01-19 11:00:36,857 - connect_db - INFO - Starting database initialization...
+2026-01-19 11:00:36,863 - connect_db - INFO - Database 'FYP_Database_New' already exists. Proceeding with connection.
+2026-01-19 11:00:36,866 - connect_db - INFO - Users table created/verified successfully
+2026-01-19 11:00:36,894 - connect_db - INFO - JobPostings table created/verified successfully
+2026-01-19 11:00:36,896 - connect_db - INFO - job_seeker_portfolio table created/verified successfully
+2026-01-19 11:00:36,898 - connect_db - INFO - Courses table created/verified successfully
+2026-01-19 11:00:36,900 - connect_db - INFO - CourseEnrollments table created/verified successfully
+2026-01-19 11:00:36,901 - connect_db - INFO - JobApplications table created/verified successfully
+2026-01-19 11:00:36,902 - connect_db - INFO - Database initialization completed successfully!
+2026-01-19 11:10:56,673 - __main__ - INFO - Starting server initialization...
+2026-01-19 11:11:01,028 - connect_db - INFO - Starting database initialization...
+2026-01-19 11:11:01,075 - connect_db - INFO - Database 'FYP_Database_New' already exists. Proceeding with connection.
+2026-01-19 11:11:01,077 - connect_db - INFO - Users table created/verified successfully
+2026-01-19 11:11:01,104 - connect_db - INFO - JobPostings table created/verified successfully
+2026-01-19 11:11:01,105 - connect_db - INFO - job_seeker_portfolio table created/verified successfully
+2026-01-19 11:11:01,107 - connect_db - INFO - Courses table created/verified successfully
+2026-01-19 11:11:01,109 - connect_db - INFO - CourseEnrollments table created/verified successfully
+2026-01-19 11:11:01,111 - connect_db - INFO - JobApplications table created/verified successfully
+2026-01-19 11:11:01,111 - connect_db - INFO - Database initialization completed successfully!

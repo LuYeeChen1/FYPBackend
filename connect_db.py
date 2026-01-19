@@ -5,38 +5,72 @@ from typing import Optional
 import time
 
 # Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# ==========================================
 # Database Configuration
-DRIVER_NAME = 'ODBC Driver 17 for SQL Server'
-SERVER_NAME = 'LAPTOP-29H67T7T\\SQLEXPRESS'
-DATABASE_NAME = 'User'
+# ==========================================
 
-# Connection string with enhanced settings
-connection_string = f"""
-    DRIVER={{{DRIVER_NAME}}};
-    SERVER={SERVER_NAME};
-    DATABASE={DATABASE_NAME};
-    Trusted_Connection=yes;
-    Connection Timeout=30;
-    Command Timeout=30;
-    Application Name=AI_Job_Recommendation_System;
-"""
+# Database Configuration
+DRIVER_NAME = 'ODBC Driver 18 for SQL Server'
+# 必须和你 SSMS 里的名字一模一样
+SERVER_NAME = r'LAPTOP-29H67T7T\SQLEXPRESS' 
+DATABASE_NAME = 'FYP_Database_New'
+
+
+def get_connection_string(db_name=DATABASE_NAME):
+    """
+    Generates the connection string dynamically.
+    """
+    return (
+        f"DRIVER={{{DRIVER_NAME}}};"
+        f"SERVER={SERVER_NAME};"
+        f"DATABASE={db_name};"
+        f"Trusted_Connection=yes;"
+        f"TrustServerCertificate=yes;"  # Mandatory for Driver 18
+        f"Encrypt=yes;"
+        f"Connection Timeout=30;"
+    )
+
+# ==========================================
+# Core Database Functions
+# ==========================================
+
+def ensure_database_exists():
+    """
+    Connects to the 'master' database to check if the target database exists.
+    If not, it creates it automatically.
+    """
+    try:
+        # Connect to system 'master' database
+        master_conn_str = get_connection_string(db_name='master')
+        # autocommit=True is required to run CREATE DATABASE
+        with pyodbc.connect(master_conn_str, autocommit=True) as conn:
+            cursor = conn.cursor()
+            
+            # Check if database exists
+            cursor.execute(f"SELECT database_id FROM sys.databases WHERE Name = '{DATABASE_NAME}'")
+            if not cursor.fetchone():
+                logger.info(f"Database '{DATABASE_NAME}' does not exist. Creating it now...")
+                cursor.execute(f"CREATE DATABASE {DATABASE_NAME}")
+                logger.info(f"Database '{DATABASE_NAME}' created successfully!")
+            else:
+                logger.info(f"Database '{DATABASE_NAME}' already exists. Proceeding with connection.")
+                
+    except Exception as e:
+        logger.error(f"Failed to ensure database existence: {str(e)}")
+        # Fixed the SyntaxWarning here by using double backslash
+        raise Exception(f"Could not connect to SQL Server instance. Please ensure the 'SQL Server (SQLEXPRESS)' service is RUNNING in services.msc. Error: {str(e)}")
 
 def get_connection():
     """
-    Get a database connection with error handling
-    
-    Returns:
-        pyodbc.Connection: Database connection object
-        
-    Raises:
-        Exception: If connection fails
+    Get a connection to the target database.
     """
     try:
-        connection = pyodbc.connect(connection_string)
+        conn_str = get_connection_string()
+        connection = pyodbc.connect(conn_str)
         connection.autocommit = False  # Explicit transaction control
-        logger.debug("Database connection established successfully")
         return connection
     except pyodbc.Error as e:
         logger.error(f"Database connection failed: {str(e)}")
@@ -48,10 +82,7 @@ def get_connection():
 @contextmanager
 def get_db_context():
     """
-    Context manager for database operations with automatic cleanup
-    
-    Yields:
-        pyodbc.Connection: Database connection object
+    Context manager for database operations with automatic cleanup.
     """
     connection = None
     try:
@@ -66,16 +97,12 @@ def get_db_context():
         if connection:
             try:
                 connection.close()
-                logger.debug("Database connection closed")
             except Exception as e:
                 logger.warning(f"Error closing database connection: {str(e)}")
 
 def test_connection() -> bool:
     """
-    Test database connectivity
-    
-    Returns:
-        bool: True if connection is successful, False otherwise
+    Test database connectivity.
     """
     try:
         with get_db_context() as conn:
@@ -86,6 +113,10 @@ def test_connection() -> bool:
     except Exception as e:
         logger.error(f"Database connection test failed: {str(e)}")
         return False
+
+# ==========================================
+# Table Creation Functions
+# ==========================================
 
 def create_user_table():
     try:
@@ -108,7 +139,6 @@ def create_user_table():
     except Exception as e:
         logger.error(f"Error creating Users table: {str(e)}")
         raise
-
 
 def create_job_postings_table():
     try:
@@ -139,22 +169,17 @@ def create_job_postings_table():
                     )
                 END
             """)
+            # Create Indexes
             cursor.execute("""
-                IF NOT EXISTS (
-                    SELECT * FROM sys.indexes WHERE name='IX_JobPostings_Email'
-                )
+                IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name='IX_JobPostings_Email')
                 CREATE INDEX IX_JobPostings_Email ON JobPostings(email)
             """)
             cursor.execute("""
-                IF NOT EXISTS (
-                    SELECT * FROM sys.indexes WHERE name='IX_JobPostings_DatePosted'
-                )
+                IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name='IX_JobPostings_DatePosted')
                 CREATE INDEX IX_JobPostings_DatePosted ON JobPostings(date_posted DESC)
             """)
             cursor.execute("""
-                IF NOT EXISTS (
-                    SELECT * FROM sys.indexes WHERE name='IX_JobPostings_Location'
-                )
+                IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name='IX_JobPostings_Location')
                 CREATE INDEX IX_JobPostings_Location ON JobPostings(location)
             """)
             conn.commit()
@@ -162,7 +187,6 @@ def create_job_postings_table():
     except Exception as e:
         logger.error(f"Error creating JobPostings table: {str(e)}")
         raise
-
 
 def create_portfolio_table():
     try:
@@ -193,7 +217,6 @@ def create_portfolio_table():
         logger.error(f"Error creating job_seeker_portfolio table: {str(e)}")
         raise
 
-
 def create_courses_table():
     try:
         with get_db_context() as conn:
@@ -219,7 +242,6 @@ def create_courses_table():
         logger.error(f"Error creating Courses table: {str(e)}")
         raise
 
-
 def create_course_enrollments_table():
     try:
         with get_db_context() as conn:
@@ -244,8 +266,6 @@ def create_course_enrollments_table():
     except Exception as e:
         logger.error(f"Error creating CourseEnrollments table: {str(e)}")
         raise
-
-
 
 def create_job_applications_table():
     try:
@@ -275,19 +295,21 @@ def create_job_applications_table():
         logger.error(f"Error creating JobApplications table: {str(e)}")
         raise
 
-
 def initialize_database():
     """
-    Initialize all database tables
+    Initialize all database tables.
     """
     try:
         logger.info("Starting database initialization...")
         
-        # Test connection first
+        # 1. Ensure the Database exists
+        ensure_database_exists()
+
+        # 2. Test connection to the specific database
         if not test_connection():
-            raise Exception("Database connection test failed")
+            raise Exception("Database connection test failed after creation.")
         
-        # Create tables
+        # 3. Create all tables in order
         create_user_table()
         create_job_postings_table()
         create_portfolio_table()
@@ -295,74 +317,17 @@ def initialize_database():
         create_course_enrollments_table()
         create_job_applications_table()
         
-        logger.info("Database initialization completed successfully")
+        logger.info("Database initialization completed successfully!")
         return True
         
     except Exception as e:
         logger.error(f"Database initialization failed: {str(e)}")
         raise
 
-def get_database_stats() -> dict:
-    """
-    Get database statistics
-    
-    Returns:
-        dict: Database statistics
-    """
-    try:
-        with get_db_context() as conn:
-            cursor = conn.cursor()
-            
-            stats = {}
-            
-            # Get table row counts
-            tables = ['Users', 'JobPostings', 'job_seeker_portfolio']
-            for table in tables:
-                try:
-                    cursor.execute(f"SELECT COUNT(*) FROM {table}")
-                    result = cursor.fetchone()
-                    stats[f"{table.lower()}_count"] = result[0] if result else 0
-                except Exception as e:
-                    logger.warning(f"Could not get count for table {table}: {str(e)}")
-                    stats[f"{table.lower()}_count"] = 0
-            
-            # Get database size info
-            try:
-                cursor.execute("""
-                    SELECT 
-                        DB_NAME() as database_name,
-                        SUM(size * 8 / 1024) as size_mb
-                    FROM sys.database_files
-                    GROUP BY DB_NAME()
-                """)
-                size_result = cursor.fetchone()
-                if size_result:
-                    stats['database_size_mb'] = size_result[1]
-            except Exception as e:
-                logger.warning(f"Could not get database size: {str(e)}")
-                stats['database_size_mb'] = 0
-            
-            return {
-                "success": True,
-                "database_stats": stats,
-                "connection_status": "healthy"
-            }
-            
-    except Exception as e:
-        logger.error(f"Error getting database stats: {str(e)}")
-        return {
-            "success": False,
-            "error": str(e),
-            "connection_status": "unhealthy"
-        }
-
-# Initialize database when module is imported
+# Main Execution Block
 if __name__ == "__main__":
     try:
         initialize_database()
         print("Database initialization completed successfully!")
     except Exception as e:
         print(f"Database initialization failed: {str(e)}")
-
-
-
